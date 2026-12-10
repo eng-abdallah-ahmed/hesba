@@ -781,8 +781,9 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     var finPerM2 = r.areas.built > 0 ? r.finish.cost / r.areas.built : 0;
     var benchNote = '';
     if (bench[1] > 0) {
-      var inRange = finPerM2 >= bench[0] * 0.9 && finPerM2 <= bench[1] * 1.1;
-      benchNote = '<div class="' + (inRange ? 'note' : 'warnbox') + '">التشطيب في الحسبة = ' + fmt(finPerM2) + ' ج/م²، ونطاق السوق لدرجة «' + esc(r.inp.grade) + '» حوالي ' + fmt(bench[0]) + '–' + fmt(bench[1]) + ' ج/م² ' + (inRange ? '— في النطاق.' : '— بره النطاق، راجع الأسعار.') + '</div>';
+      var finTurnkey = finPerM2 * 1.2;                 // مع المصاريف الإدارية وربح المقاول
+      var inRange = finTurnkey >= bench[0] * 0.9 && finTurnkey <= bench[1] * 1.1;
+      benchNote = '<div class="' + (inRange ? 'note' : 'warnbox') + '">التشطيب تكلفة مباشرة = ' + fmt(finPerM2) + ' ج/م²، وبنسبة المقاول ≈ ' + fmt(finTurnkey) + ' ج/م². نطاق السوق لدرجة «' + esc(r.inp.grade) + '» حوالي ' + fmt(bench[0]) + '–' + fmt(bench[1]) + ' ج/م² ' + (inRange ? '— في النطاق.' : '— راجع أسعار التشطيب.') + '</div>';
     }
     var rows = c.stages.map(function (s) {
       return '<tr><td>' + esc(s.name) + '</td><td class="num">' + fmt(s.v) + '</td><td class="num">' + (c.subtotal > 0 ? fmt(s.v / c.subtotal * 100, 1) : 0) + '%</td></tr>';
