@@ -178,7 +178,9 @@ tr.sub td{color:var(--muted); font-size:12.5px}
   tr.total td{background:#eef6f1 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
 }
 
+.scrollhint{display:none}
 @media (max-width:560px){
+  .scrollhint{display:block; font-size:12px; color:#6b7a86; margin:0 2px 6px}
   .tablewrap table.wide{min-width:560px}
   .tablewrap table.wide th,.tablewrap table.wide td{padding:7px 5px; font-size:12.5px}
 }
@@ -2098,7 +2100,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
         '<td class="num">' + fmt(e.form, 0) + '</td><td class="num">' + fmt(e.cost) + '</td></tr>';
     }).join('');
     var st = R.structure;
-    return '<div class="card"><h2>الكميات والتكلفة</h2><div class="tablewrap"><table class="wide"><thead><tr><th>العنصر</th><th class="num">خرسانة م³</th><th class="num">حديد طن</th><th class="num">كجم/م³</th><th class="num">شدات م²</th><th class="num">تكلفة ج</th></tr></thead><tbody>' +
+    return '<div class="card"><h2>الكميات والتكلفة</h2><div class="scrollhint">اسحب الجدول أفقيًا ←</div><div class="tablewrap"><table class="wide"><thead><tr><th>العنصر</th><th class="num">خرسانة م³</th><th class="num">حديد طن</th><th class="num">كجم/م³</th><th class="num">شدات م²</th><th class="num">تكلفة ج</th></tr></thead><tbody>' +
       rows + '<tr class="total"><td>الإجمالي</td><td class="num">' + fmt(st.concrete, 1) + '</td><td class="num">' + fmt(st.steelTons, 2) + '</td><td class="num">' + fmt(st.concrete > 0 ? st.steelTons * 1000 / st.concrete : 0, 0) + '</td><td class="num">' + fmt(st.formwork, 0) + '</td><td class="num">' + fmt(st.cost) + '</td></tr>' +
       '</tbody></table></div>' +
       '<div class="note">التكلفة = خامات الخرسانة + الحديد + مصنعية الصب والنجارة والحدادة. كجم/م³ للمقارنة مع النطاقات المعتادة (قواعد ٧٠–١٠٠، أعمدة ١٢٠–١٨٠، أسقف ٩٠–١٥٠).</div></div>';
@@ -2144,7 +2146,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
         '<td class="num">' + r.t + '</td><td class="num">' + fmt(r.conc, 2) + '</td><td class="num">' + fmt(r.steelKg, 0) + '</td>' +
         '<td class="num">' + fmt(r.costPerM2) + '</td><td class="num">' + fmt(r.floorCost) + '</td></tr>';
     }).join('');
-    return '<div class="card"><h2>المقارنة (دور واحد ' + fmt(c.area) + ' م²)</h2><div class="tablewrap"><table class="wide"><thead><tr><th>النظام</th><th class="num">سمك سم</th><th class="num">خرسانة م³/م²</th><th class="num">حديد كجم/م²</th><th class="num">ج/م²</th><th class="num">تكلفة الدور</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    return '<div class="card"><h2>المقارنة (دور واحد ' + fmt(c.area) + ' م²)</h2><div class="scrollhint">اسحب الجدول أفقيًا ←</div><div class="tablewrap"><table class="wide"><thead><tr><th>النظام</th><th class="num">سمك سم</th><th class="num">خرسانة م³/م²</th><th class="num">حديد كجم/م²</th><th class="num">ج/م²</th><th class="num">تكلفة الدور</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="note">الأوفر للبحر ' + fmt(c.span, 1) + ' م: <b>' + esc(c.best.name) + '</b> بـ ' + fmt(c.best.costPerM2) + ' ج/م². الأسعار بتشمل خامات الخرسانة والحديد والمصنعية (والبوست تنشن بيزيد ٣٢٠ ج/م² كوابل ومصنعية متخصصة). الاختيار النهائي بيحكمه الاستشاري والبحر وعدد الأدوار.</div></div>' +
       designAids();
   }
@@ -2207,7 +2209,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
       var wpm = H.barWeightPerM(+d);
       return '<tr><td>Ø' + d + '</td><td class="num">' + fmt(wpm, 3) + ' كجم/م</td><td class="num">' + fmt(tons, 2) + ' طن</td><td class="num">' + fmt(tons * 1000 / (wpm * 12), 0) + ' سيخ ١٢ م</td><td class="num">' + fmt(tons * state.prices.steel) + '</td></tr>';
     }).join('');
-    return '<div class="card"><h2>التوزيع على العناصر</h2><div class="tablewrap"><table class="wide"><thead>' + head + '</thead><tbody>' + rows + totRow + '</tbody></table></div></div>' +
+    return '<div class="card"><h2>التوزيع على العناصر</h2><div class="scrollhint">اسحب الجدول أفقيًا ←</div><div class="tablewrap"><table class="wide"><thead>' + head + '</thead><tbody>' + rows + totRow + '</tbody></table></div></div>' +
       '<div class="card"><h2>قايمة الشراء بالأقطار</h2><div class="tablewrap"><table><thead><tr><th>القطر</th><th class="num">وزن المتر</th><th class="num">الطن</th><th class="num">أسياخ ١٢ م</th><th class="num">تكلفة ج</th></tr></thead><tbody>' + buy +
       '<tr class="total"><td>الإجمالي</td><td></td><td class="num">' + fmt(s.total, 2) + '</td><td></td><td class="num">' + fmt(s.total * state.prices.steel) + '</td></tr></tbody></table></div>' +
       '<div class="note">أضف هدر ٣–٥٪ عند الشراء. وزن المتر = القطر² ÷ ١٦٢.</div></div>';
@@ -2456,7 +2458,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     /* العناصر الإنشائية */
     var el = H.elemDetail(R);
     h += '<div class="card"><h2>العناصر الإنشائية</h2><p class="hint">كل عنصر بالكمية والتكلفة — من نفس حصر المشروع.</p>' +
-      '<div class="tablewrap"><table class="wide"><thead><tr><th>العنصر</th><th class="num">خرسانة م³</th><th class="num">حديد طن</th><th class="num">كجم/م³</th><th class="num">شدات م²</th><th class="num">تكلفة ج</th></tr></thead><tbody>' +
+      '<div class="scrollhint">اسحب الجدول أفقيًا ←</div><div class="tablewrap"><table class="wide"><thead><tr><th>العنصر</th><th class="num">خرسانة م³</th><th class="num">حديد طن</th><th class="num">كجم/م³</th><th class="num">شدات م²</th><th class="num">تكلفة ج</th></tr></thead><tbody>' +
       el.map(function (e) {
         return '<tr><td>' + esc(e.name) + '</td><td class="num">' + fmt(e.conc, 1) + '</td><td class="num">' + fmt(e.steel, 2) + '</td><td class="num">' + (e.conc > 0 ? fmt(e.kgPerM3, 0) : '—') + '</td><td class="num">' + fmt(e.form, 0) + '</td><td class="num">' + fmt(e.cost) + '</td></tr>';
       }).join('') +
@@ -2703,4 +2705,4 @@ tr.sub td{color:var(--muted); font-size:12.5px}
 
 </script>
 </body>
-        </html>
+  </html>
