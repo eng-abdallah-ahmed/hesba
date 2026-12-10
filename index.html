@@ -223,7 +223,8 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     { k:'sand',      g:'خامات',   l:'م³ رمل (واصل الموقع)',                u:'جنيه/م³',    v:300 },
     { k:'gravel',    g:'خامات',   l:'م³ سن / زلط (واصل الموقع)',           u:'جنيه/م³',    v:400 },
     { k:'water',     g:'خامات',   l:'مياه لكل م³ خرسانة',                  u:'جنيه/م³',    v:40 },
-    { k:'brick',     g:'خامات',   l:'1000 طوبة طفلي 24×11×6',              u:'جنيه/ألف',   v:3100 },
+    { k:'brick',     g:'خامات',   l:'1000 طوبة طفلي قياسي 24×11×6',        u:'جنيه/ألف',   v:3100 },
+    { k:'brickSm',   g:'خامات',   l:'1000 طوبة طفلي صغير 22×11×5.5',       u:'جنيه/ألف',   v:2300 },
     { k:'block',     g:'خامات',   l:'1000 بلوك أسمنتي مفرغ 40×20×20',      u:'جنيه/ألف',   v:9000 },
     { k:'readymix',  g:'خامات',   l:'م³ خرسانة جاهزة (جهد 250)',           u:'جنيه/م³',    v:3550 },
     { k:'gypsum',    g:'خامات',   l:'طن جبس (للمحارة)',                    u:'جنيه/طن',    v:2050 },
@@ -284,6 +285,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     mortar: { cementPerM3: 350, sandPerM3: 1.0 },  // مونة 1:4
     // مباني
     brickPerM2: { '12': 55, '25': 110 },           // طوبة 24×11×6
+    brickPerM2Sm: { '12': 65, '25': 130 },         // طوبة 22×11×5.5
     blockPerM2: { '12': 8.5, '20': 12.5, '25': 12.5 },
     mortarPerM2Wall: 0.022,
     plasterMortarPerM2: 0.020,
@@ -403,11 +405,14 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     var intWall = A * 1.05 * floors;
     var wallArea = extWall + intWall;
     var extThick = (inp.wallSystem === 'كله نص طوبة') ? '12' : '25';
-    var bricksExt = extWall * RATES.brickPerM2[extThick];
-    var bricksInt = intWall * RATES.brickPerM2['12'];
+    var smallBrick = String(inp.brickType || '').indexOf('صغير') >= 0;
+    var perM2Tab = smallBrick ? RATES.brickPerM2Sm : RATES.brickPerM2;
+    var brickUnitPrice = smallBrick ? P.brickSm : P.brick;
+    var bricksExt = extWall * perM2Tab[extThick];
+    var bricksInt = intWall * perM2Tab['12'];
     var bricks = bricksExt + bricksInt;
     var wallMortar = wallArea * RATES.mortarPerM2Wall;
-    var brickCost = (bricks / 1000) * P.brick +
+    var brickCost = (bricks / 1000) * brickUnitPrice +
       (wallMortar * RATES.mortar.cementPerM3 / 50) * P.cement +
       wallMortar * RATES.mortar.sandPerM3 * P.sand + wallArea * P.labBrick;
 
@@ -449,10 +454,13 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     var roofInsArea = A;                                  // سطح آخر دور
     var foundInsArea = groundArea;
     var insCost = 0;
+    var roofTilesArea = inp.roofTiles ? A : 0;
+    var roofTilesCost = roofTilesArea * (P.tileMat * 0.6 + P.labTile);
     if (inp.insulation !== 'لا') {
       if (inp.insulation !== 'أساسات فقط') insCost += roofInsArea * (P.insRoof + P.labIns);
       if (inp.insulation !== 'أسطح فقط') insCost += foundInsArea * (P.insFound + P.labIns);
     }
+    insCost += roofTilesCost;
 
     /* ---- الواجهة ---- */
     var facadeArea = pm.p * h * floors * 0.95;
@@ -498,17 +506,17 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     ];
 
     return {
-      inp: { land: land, floorArea: A, floors: floors, h: h, slab: slabKey, grade: grade, found: foundType, bearing: +inp.bearing || 18, insulation: inp.insulation || 'الاثنين' },
+      inp: { land: land, floorArea: A, floors: floors, h: h, slab: slabKey, grade: grade, found: foundType, bearing: +inp.bearing || 18, insulation: inp.insulation || 'الاثنين', brickType: inp.brickType || 'قياسي 25×12×6' },
       areas: {
         land: land, floorArea: A, floors: floors, ground: groundArea, upper: upperFloors,
         roof: roofArea, built: builtArea, coverage: coveredRatio,
         perimeter: pm.p, length: pm.L, width: pm.W, clearH: clearH
       },
       structure: { items: items, concrete: totConc, steelTons: materials.steelTons, formwork: totForm, concreteCost: concCost, steelCost: steelCost, laborCost: labConcCost, cost: structureCost },
-      block: { extArea: extWall, intArea: intWall, area: wallArea, bricks: bricks, cost: brickCost },
+      block: { extArea: extWall, intArea: intWall, area: wallArea, bricks: bricks, cost: brickCost, type: smallBrick ? 'صغير 22×11×5.5' : 'قياسي 25×12×6' },
       plaster: { area: plasterArea, cost: plasterCost },
       finish: { detail: fin, cost: finishCost, items: { tileArea: tileArea, paintArea: paintArea, doors: doors, windows: windows, baths: baths, kitchens: kitchens, elecPts: elecPts, plumbPts: plumbPts, gypsumArea: gypsumArea, marbleArea: marbleArea } },
-      insul: { roofArea: roofInsArea, foundArea: foundInsArea, cost: insCost },
+      insul: { roofArea: roofInsArea, foundArea: foundInsArea, tilesArea: roofTilesArea, tilesCost: roofTilesCost, cost: insCost },
       facade: { area: facadeArea, cost: facadeCost },
       cost: {
         stages: stages, structure: structureCost, brick: brickCost, plaster: plasterCost,
@@ -634,6 +642,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     groundUse: 'سكني', basementUse: 'جراج / خدمات',
     landMode: 'بسعر المتر', landPrice: 6000, landTotal: 0, other: 0,
     sellPerM2: 22000, share: 50,
+    brickType: 'قياسي 25×12×6', roofTiles: false,
     facStreets: 'شارع واحد', facFinish: 'لياسة + سافيتو', facColor: '#e8dfd2', facCorner: 'مشطوف', facDepth: 15
   };
   var state = { view: 'home', inp: Object.assign({}, DEF_INP), prices: Object.assign({}, H.PRICES), theme: '' };
@@ -754,6 +763,8 @@ tr.sub td{color:var(--muted); font-size:12.5px}
       selField('العزل', 'insulation', ['الاثنين', 'أسطح فقط', 'أساسات فقط', 'لا']) +
       '<div class="grid2">' +
       selField('نظام الحوائط', 'wallSystem', ['خارجي طوبة + داخلي نص طوبة', 'كله نص طوبة']) +
+      selField('نوع الطوب', 'brickType', ['قياسي 25×12×6', 'صغير 22×11×5.5']) +
+      chipField('تبليط السطح؟', 'roofTiles', [{ v: 'false', t: 'لا' }, { v: 'true', t: 'أيوه' }]) +
       chipField('دور خدمات / روف', 'roof', [{ v: 'false', t: 'لا' }, { v: 'true', t: 'أيوه' }]) +
       '</div>' +
       '<div class="note">نوع الأساسات «أوتوماتيك» بيختار لبشة لو التربة أقل من 12 طن/م² أو المبنى أكثر من 8 أدوار، وغير كده قواعد منفصلة + سملات.</div>' +
@@ -843,8 +854,9 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     var r = R, f = r.finish, it = f.items;
     var det = f.detail;
     var rows = [
-      ['مباني خارجية', fmt(r.block.extArea) + ' م²', fmt(r.block.extArea * H.RATES.brickPerM2['25'], 0) + ' طوبة'],
-      ['مباني داخلية', fmt(r.block.intArea) + ' م²', fmt(r.block.intArea * H.RATES.brickPerM2['12'], 0) + ' طوبة'],
+      ['مباني خارجية (' + r.block.type + ')', fmt(r.block.extArea) + ' م²', fmt(r.block.bricks * (r.block.extArea / Math.max(1, r.block.area)), 0) + ' طوبة'],
+      ['مباني داخلية', fmt(r.block.intArea) + ' م²', ''],
+      ['تبليط السطح', r.insul.tilesArea > 0 ? fmt(r.insul.tilesArea) + ' م²' : '—', ''],
       ['محارة', fmt(r.plaster.area) + ' م²', ''],
       ['سيراميك / بورسلين', fmt(it.tileArea) + ' م²', ''],
       ['دهانات', fmt(it.paintArea) + ' م²', ''],
@@ -870,7 +882,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
       ['المطابخ', det.kitchens],
       ['الكهرباء', det.elec],
       ['السباكة', det.plumb],
-      ['العزل (أسطح وأساسات)', r.cost.insul],
+      ['العزل وتبليط السطح', r.cost.insul],
       ['تشطيب الواجهة', r.cost.facade]
     ].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="num">' + fmt(x[1]) + '</td></tr>'; }).join('');
     return '<div class="card"><h2>كميات المباني والتشطيبات</h2><div class="tablewrap"><table><thead><tr><th>البند</th><th class="num">الكمية</th><th class="num">تفصيل</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
