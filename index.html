@@ -167,7 +167,13 @@ tr.sub td{color:var(--muted); font-size:12.5px}
   #top,#nav,.noprint{display:none !important}
   body{background:#fff; padding:0; font-size:12px}
   main{max-width:none; padding:0; gap:8px}
-  .card{box-shadow:none; border:1px solid #ddd; break-inside:avoid; page-break-inside:avoid}
+  .card{box-shadow:none; border:1px solid #ddd; break-inside:avoid; page-break-inside:avoid; margin:0 0 8px}
+  h2{break-after:avoid; page-break-after:avoid}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tablewrap{overflow:visible}
+  table{font-size:11px}
+  th,td{padding:5px 4px}
+  .hint,.note{font-size:11px}
   .hero{background:#14495f !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
   tr.total td{background:#eef6f1 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
 }
@@ -1508,6 +1514,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
       '<tr><td>إيراد البيع المتوقع</td><td class="num">' + fmt(d.revenue) + '</td></tr>' +
       '<tr class="total"><td>' + (d.profit < 0 ? 'الخسارة' : 'الربح') + '</td><td class="num">' + fmt(Math.abs(d.profit)) + '</td></tr>' +
       '</tbody></table></div></div>' +
+      reportTools() +
       '<div class="card"><p class="note" style="margin:0">هذا التقرير تقديري للتخطيط المبدئي، مبني على معدلات حصر متعارف عليها في السوق المصري وأسعار خامات قابلة للتعديل. الكميات النهائية بتطلع من اللوحات الإنشائية وجدول التفريد. راجع الأرقام مع مهندس استشاري قبل التعاقد أو الشراء.</p></div>' +
       '<div class="btns noprint"><button class="btn wide" data-act="print">طباعة / حفظ PDF</button></div>';
   }
@@ -1778,6 +1785,133 @@ tr.sub td{color:var(--muted); font-size:12.5px}
       '<div class="note">المعدلات استرشادية لطقم واحد (نجار/حداد/عامل) في يوم عمل 8 ساعات. الحدادة والصب بيتداخلوا مع النجارة فمش داخلين في الجمع. الطقس والعمالة والموقع بيغيّروا الرقم.</div></div>';
   }
 
+  /* ---------- أقسام الأدوات المتقدمة داخل التقرير ---------- */
+  function reportTools() {
+    var P = state.prices, h = '';
+    function stats(items) {
+      return '<div class="stats" style="margin-top:10px">' + items.map(function (x) {
+        return '<div class="stat' + (x[2] ? ' money' : '') + '"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>';
+      }).join('') + '</div>';
+    }
+    function kv(rows) {
+      return '<div class="tablewrap"><table><tbody>' + rows.map(function (x) {
+        return '<tr><td>' + x[0] + '</td><td class="num">' + x[1] + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    }
+    function tbl(head, rows, total) {
+      return '<div class="tablewrap"><table><thead><tr>' + head.map(function (t, i) { return '<th' + (i ? ' class="num"' : '') + '>' + t + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr>' + r.map(function (cell, i) { return '<td' + (i ? ' class="num"' : '') + '>' + cell + '</td>'; }).join('') + '</tr>';
+        }).join('') +
+        (total ? '<tr class="total"><td>' + total[0] + '</td><td></td><td></td><td class="num">' + total[1] + '</td></tr>' : '') +
+        '</tbody></table></div>';
+    }
+
+    /* ١) الأبراج */
+    var t = H.tower(TS.tower, P);
+    h += '<div class="card"><h2>الأبراج ١٠–٢٠ دور</h2>' +
+      '<p class="hint">مسطح ' + fmt(TS.tower.area) + ' م² × ' + TS.tower.floors + ' دور — خازوق Ø' + TS.tower.dia + ' سم في تربة ' + esc(TS.tower.soil) + ' بسماكة ضعيفة ' + fmt(TS.tower.weak) + ' م</p>' +
+      stats([['حمل المبنى التقديري', fmt(t.load) + ' طن'], ['قدرة الخازوق المسموحة', fmt(t.qAllow, 1) + ' طن'],
+        ['عدد الخوازيق', fmt(t.piles) + ' خازوق'], ['طول الخازوق', fmt(t.pileLen) + ' م'],
+        ['سمك اللبشة', fmt(t.raftT, 2) + ' م'], ['مسطح البناء', fmt(t.built) + ' م²'],
+        ['تكلفة الهيكل', short(t.cost) + ' ج', 1], ['للمتر المسطح', fmt(t.perM2) + ' ج', 1]]) +
+      kv([['إجمالي أطوال الخوازيق', fmt(t.pileLenTotal) + ' م'], ['تكلفة الخوازيق', fmt(t.pileCost) + ' ج'],
+        ['الخرسانة (لبشة + أعمدة + حوائط + أسقف)', fmt(t.conc, 1) + ' م³'], ['حديد التسليح', fmt(t.steel, 1) + ' طن'],
+        ['مدة الهيكل التقديرية', t.months + ' شهر']]) +
+      '<div class="note">قدرة الخازوق محسوبة بالاحتكاك + مقاومة القاعدة بمعامل أمان ٣ (' + fmt(t.qUlt, 0) + ' طن حد أقصى). الحمل ١.٥ طن/م² لكل دور. التصميم النهائي يحتاج جسات واستشاري خوازيق.</div></div>';
+
+    /* ٢) الحفر والإحلال */
+    var e = H.excav(TS.excav, P);
+    h += '<div class="card"><h2>الحفر والإحلال</h2>' +
+      '<p class="hint">حفر ' + fmt(TS.excav.len) + ' × ' + fmt(TS.excav.wid) + ' م بعمق ' + fmt(TS.excav.depth) + ' م مع مساحة عمل ' + fmt(TS.excav.ws, 1) + ' م</p>' +
+      stats([['حجم الحفر', fmt(e.exc, 1) + ' م³'], ['الردم', fmt(e.backfill, 1) + ' م³'],
+        ['الإحلال', fmt(e.repl, 1) + ' م³'], ['نقلات قلاب ٢٠ م³', fmt(e.trucks) + ' نقلة'],
+        ['التكلفة', money(e.cost), 1], ['للمتر المسطح', fmt(e.costPerM2) + ' ج', 1]]) +
+      '<div class="note">الإحلال رمل أو زلط مدموك بطبقات ٢٥ سم مع الرش بالمياه. نزح المياه الجوفية لو ظهرت بيتحسب لوحده.</div></div>';
+
+    /* ٣) خوازيق سند الجار */
+    var s = H.shore(TS.shore, P);
+    h += '<div class="card"><h2>خوازيق سند الجار</h2>' +
+      '<p class="hint">' + fmt(TS.shore.len) + ' م مسنودة بعمق حفر ' + fmt(TS.shore.depth) + ' م — خازوق Ø' + TS.shore.dia + ' سم كل ' + fmt(TS.shore.spacing, 1) + ' م، تسليح ' + TS.shore.bars + 'Ø' + TS.shore.barDia + '</p>' +
+      stats([['عدد الخوازيق', fmt(s.n)], ['طول الخازوق', fmt(s.len) + ' م'],
+        ['إجمالي الأطوال', fmt(s.totalLen) + ' م'], ['الخرسانة', fmt(s.conc, 1) + ' م³'],
+        ['الحديد', fmt(s.steel, 2) + ' طن'], ['التكلفة', money(s.cost), 1]]) +
+      '<div class="note">الطول = عمق الحفر + ٣ م (بحد أدنى ٦ م). الخوازيق لازم تتربط ببيم علوي، وتصميمها مسؤولية استشاري.</div></div>';
+
+    /* ٤) العزل التفصيلي */
+    var ins = H.insulDetail(TS.insul, P);
+    h += '<div class="card"><h2>العزل التفصيلي</h2>' +
+      '<p class="hint">سطح ' + fmt(TS.insul.roof) + ' م² — ' + esc(TS.insul.sys) + ' — ' + fmt(TS.insul.baths) + ' حمام' + (TS.insul.found ? ' + عزل أساسات ' + fmt(TS.insul.foundArea) + ' م²' : '') + '</p>' +
+      tbl(['البند', 'الكمية', 'سعر الوحدة', 'التكلفة'], ins.items.map(function (i) {
+        return [esc(i.name) + (i.note ? ' <small style="color:var(--muted)">(' + esc(i.note) + ')</small>' : ''), fmt(i.qty, 1) + ' ' + esc(i.unit), fmt(i.price), fmt(i.cost)];
+      }), ['الإجمالي', fmt(ins.total)]) +
+      '<div class="note">إجمالي العزل = ' + fmt(ins.total) + ' ج، يعني ' + fmt(ins.perM2) + ' ج لكل متر سطح. الأسعار شاملة الخامة والمصنعية ما لم يُذكر غير ذلك.</div></div>';
+
+    /* ٥) فك الشدات */
+    var st = H.stripTime(TS.strip);
+    h += '<div class="card"><h2>فك الشدات</h2>' +
+      '<p class="hint">' + esc(TS.strip.el) + ' — أكبر باكية ' + fmt(TS.strip.bay, 1) + ' م، أكبر بحر ' + fmt(TS.strip.span, 1) + ' م' + (TS.strip.cant > 0 ? '، كابولي ' + fmt(TS.strip.cant, 1) + ' م' : '') + '، حرارة ' + fmt(TS.strip.temp) + '°م</p>' +
+      '<div class="tablewrap"><table><thead><tr><th>العنصر</th><th class="num">الفك بعد</th><th>السبب</th></tr></thead><tbody>' +
+      st.rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      kv([['٧٠٪ مقاومة (بحور ≤ ٦ م)', st.d70 + ' يوم'], ['٨٥٪ مقاومة (بحور > ٦ م)', st.d85 + ' يوم'], ['١٠٠٪ (كوابيل)', st.d100 + ' يوم']]) +
+      '<div class="note">المواعيد معدّلة بدرجة حرارة الجو. مكعبات الاختبار هي الفيصل مش الجدول.</div></div>';
+
+    /* ٦) الخلط والجودة — على كمية خرسانة المشروع */
+    var mixIn = { vol: Math.round(R.structure.concrete) || TS.mix.vol, type: TS.mix.type, daily: TS.mix.daily };
+    var mx = H.mix(mixIn, P);
+    h += '<div class="card"><h2>الخلط والجودة</h2>' +
+      '<p class="hint">على كمية خرسانة المشروع (' + fmt(mixIn.vol) + ' م³) — خرسانة ' + esc(mixIn.type) + '</p>' +
+      kv([['أسمنت', fmt(mx.cement) + ' شيكارة (' + fmt(mx.cementTons, 1) + ' طن)'], ['رمل', fmt(mx.sand, 1) + ' م³'],
+        ['سن / زلط', fmt(mx.gravel, 1) + ' م³'], ['مياه', fmt(mx.water) + ' لتر'],
+        ['عدد الخلطات (خلاطة ٢٥٠ لتر)', fmt(mx.batches) + ' خلطة'], ['مكعبات الاختبار', fmt(mx.cubes) + ' مكعب'],
+        ['مدة الصب', mx.days + ' يوم'], ['عمالة الصب', mx.crew + ' فرد'], ['تكلفة الخامات', fmt(mx.cost) + ' ج']]) +
+      '<div class="note">قبل الصب: راجع الحديد والكمالات، إحكام الشدة والزيت، البسكوتات والغطاء، منسوب الصب والميول، نظافة المياه، جاهزية الهزاز، ومكعبات الاختبار. معالجة ٧ أيام.</div></div>';
+
+    /* ٧) تفريد الحديد */
+    var rb = H.rebarDetail(TS.rebar);
+    h += '<div class="card"><h2>تفريد الحديد والوصلات</h2>' +
+      '<p class="hint">' + esc(TS.rebar.el) + ' — ' + TS.rebar.bars + 'Ø' + TS.rebar.dia + ' بطول ' + fmt(TS.rebar.len, 2) + ' م × ' + fmt(TS.rebar.count) + ' عنصر، ' + fmt(TS.rebar.laps) + ' وصلة لكل سيخ</p>' +
+      stats([['طول الوصلة', fmt(rb.lapLen, 2) + ' م'], ['نوع الوصلة', esc(rb.lapType)],
+        ['إجمالي الأطوال', fmt(rb.totalLen) + ' م'], ['الوزن', fmt(rb.weight, 3) + ' طن'],
+        ['أسياخ ١٢ م', fmt(rb.bars12) + ' سيخ'], ['مع الهدر ٥٪', fmt(rb.weight * 1.05, 3) + ' طن'],
+        ['أقل مسافة بين الأسياخ', fmt(rb.minSpacing, 2) + ' سم'], ['أقصى عدد في الصف', fmt(rb.maxPerRow)]]) +
+      '<div class="note">وصلة الشد ٦٠×القطر ووصلة الضغط ٤٠×القطر (ECP 203). الوزن = الطول × (القطر² ÷ ١٦٢).</div></div>';
+
+    /* ٨) فحص المدخلات — على ارتفاع دور المشروع */
+    var chkIn = Object.assign({}, TS.check, { h: state.inp.h });
+    var ck = H.checkInputs(chkIn);
+    h += '<div class="card"><h2>فحص المدخلات</h2>' +
+      '<p class="hint">' + (ck.bad ? ('في ' + ck.bad + ' بند أقل من الحد الأدنى للكود — شوف الجدول.') : 'كل البنود داخل حدود الكود المصري.') + '</p>' +
+      '<div class="tablewrap"><table><thead><tr><th>البند</th><th class="num">القيمة</th><th class="num">الحد الأدنى</th><th>الحكم</th></tr></thead><tbody>' +
+      ck.rows.map(function (x) {
+        return '<tr><td>' + esc(x.name) + '</td><td class="num">' + esc(x.val) + '</td><td class="num">' + esc(x.min) + '</td><td style="color:' + (x.ok ? 'var(--ok)' : 'var(--warn)') + ';font-weight:600">' + (x.ok ? '✓ سليم' : '✕ ' + esc(x.msg)) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="note">الحدود من الكود المصري لتصميم الخرسانة المسلحة (ECP 203) — فحص استرشادي مش تصميم.</div></div>';
+
+    /* ٩) الترميم */
+    var rp = H.repair(TS.repair, P);
+    h += '<div class="card"><h2>الترميم والتدعيم</h2>' +
+      '<p class="hint">سقف ' + fmt(TS.repair.slab) + ' م²، كمرات ' + fmt(TS.repair.beams) + ' م.ط، ' + fmt(TS.repair.cols) + ' عمود ' + fmt(TS.repair.cw) + '×' + fmt(TS.repair.cl) + ' سم بارتفاع ' + fmt(TS.repair.ch, 1) + ' م</p>' +
+      tbl(['البند', 'الكمية', 'سعر الوحدة', 'التكلفة'], rp.items.map(function (i) {
+        return [esc(i.name), fmt(i.qty, 1) + ' ' + esc(i.unit), fmt(i.price), fmt(i.cost)];
+      }), ['الإجمالي', fmt(rp.total)]) +
+      '<div class="note">معدلات تقديرية لترميم إنشائي. أي تدعيم لازم يسبقه تقرير استشاري واختبارات خرسانة.</div></div>';
+
+    /* ١٠) مدة التنفيذ */
+    var du = H.duration(R, TS.duration.teams);
+    h += '<div class="card"><h2>مدة التنفيذ</h2>' +
+      '<p class="hint">معدلات إنتاج ' + fmt(du.teams) + ' طقم لكل بند على كميات المشروع — إجمالي ' + fmt(du.totalDays) + ' يوم ≈ ' + du.months + ' شهر</p>' +
+      '<div class="tablewrap"><table><thead><tr><th>البند</th><th class="num">الكمية</th><th class="num">معدل الإنتاج</th><th class="num">المدة</th></tr></thead><tbody>' +
+      du.rows.map(function (r) {
+        return '<tr><td>' + esc(r.name) + '</td><td class="num">' + fmt(r.qty, 1) + ' ' + esc(r.unit) + '</td><td class="num">' + fmt(r.rate) + ' /يوم</td><td class="num">' + fmt(r.days) + ' يوم</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="note">المعدلات لطقم واحد في يوم عمل ٨ ساعات. الحدادة والصب متداخلين مع النجارة فمش داخلين في الجمع.</div></div>';
+
+    h += '<div class="card"><p class="note" style="margin:0">أقسام الأدوات المتقدمة دي محسوبة على المدخلات اللي في كل أداة (والتعديل فيها بيغيّر التقرير)، والخلط والفحص ومدة التنفيذ مبنية على بيانات المشروع فوق. الأرقام تقديرية للتخطيط ومحتاجة مراجعة مهندس.</p></div>';
+    return h;
+  }
+
   /* ---------- التنقل والربط ---------- */
   var views = {
     home: viewHome, cost: viewCost, materials: viewMaterials, finish: viewFinish,
@@ -1903,4 +2037,4 @@ tr.sub td{color:var(--muted); font-size:12.5px}
 
 </script>
 </body>
-      </html>
+        </html>
