@@ -163,7 +163,17 @@ tr.sub td{color:var(--muted); font-size:12.5px}
 #nav button.on{color:var(--pri); font-weight:700}
 
 /* الطباعة */
+/* توست تأكيد */
+#toast{position:fixed; left:50%; bottom:80px; transform:translate(-50%,10px); background:#14495f; color:#fff;
+  padding:10px 16px; border-radius:12px; font-size:13px; font-weight:600; opacity:0; pointer-events:none;
+  transition:opacity .18s ease, transform .18s ease; z-index:80; max-width:86vw; text-align:center; box-shadow:0 10px 26px rgba(0,0,0,.28)}
+#toast.show{opacity:1; transform:translate(-50%,0)}
+[data-theme="dark"] #toast{background:#24404f; color:#eaf2f7; border:1px solid #3d5b6c}
+tr.rowlink{cursor:pointer}
+tr.rowlink:hover td{background:rgba(20,73,95,.06)}
+
 @media print{
+  #toast{display:none !important}
   #top,#nav,.noprint{display:none !important}
   body{background:#fff; padding:0; font-size:12px}
   main{max-width:none; padding:0; gap:8px}
@@ -2326,6 +2336,17 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     } catch (e) { window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank'); }
   }
 
+  /* ---- توست تأكيد ---- */
+  var toastT = null;
+  function toast(msg) {
+    var t = el('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.className = 'show';
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.className = ''; }, 2300);
+  }
+
   /* ---- تنبيهات ذكية ---- */
   function warnBox() {
     var w = H.warn(R, state.inp);
@@ -2346,7 +2367,7 @@ tr.sub td{color:var(--muted); font-size:12.5px}
   function viewProjects() {
     var o = projLoad();
     var list = o.list.map(function (p) {
-      return '<tr><td>' + esc(p.name) + '<br><small style="color:var(--muted)">' + esc((p.at || '').slice(0, 10)) + ' — ' + fmt(p.inp.floorArea) + ' م² × ' + p.inp.floors + ' دور</small></td>' +
+      return '<tr class="rowlink" data-act2="openProj" data-id="' + esc(p.id) + '" title="اضغط لفتح المشروع"><td>' + esc(p.name) + '<br><small style="color:var(--muted)">' + esc((p.at || '').slice(0, 10)) + ' — ' + fmt(p.inp.floorArea) + ' م² × ' + p.inp.floors + ' دور</small></td>' +
         '<td class="num">' + short(p.total || 0) + ' ج</td>' +
         '<td style="white-space:nowrap"><button class="btn ghost" data-act2="openProj" data-id="' + esc(p.id) + '">فتح</button> ' +
         '<button class="btn ghost" data-act2="delProj" data-id="' + esc(p.id) + '">حذف</button></td></tr>';
@@ -2412,19 +2433,34 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     var t = e.target.closest ? e.target.closest('[data-act2]') : null;
     if (!t) return;
     var a = t.dataset.act2;
-    if (a === 'saveProj') { projSaveCurrent(); render(); return; }
-    if (a === 'newProj') { if (confirm('تبدأ مشروع جديد؟ المشروع الحالي هيتحفظ في القائمة لو حفظته.')) projNew(); return; }
-    if (a === 'openProj') { projOpen(t.dataset.id); return; }
+    if (a === 'saveProj') {
+      var rec = projSaveCurrent();
+      render();
+      toast('اتحفظ في «المشاريع المحفوظة» ✓');
+      return;
+    }
+    if (a === 'newProj') {
+      if (confirm('تبدأ مشروع جديد؟ المشروع الحالي هيتحفظ في القائمة لو حفظته.')) { projNew(); toast('مشروع جديد — عدّل بيانات المبنى'); }
+      return;
+    }
+    if (a === 'openProj') {
+      var oo = projLoad(), nm = '';
+      oo.list.forEach(function (p) { if (p.id === t.dataset.id) nm = p.name; });
+      projOpen(t.dataset.id);
+      toast('فتحنا «' + (nm || 'المشروع') + '»');
+      return;
+    }
     if (a === 'delProj') {
       if (confirm('تحذف المشروع من القائمة؟')) {
         var o = projLoad();
         o.list = o.list.filter(function (p) { return p.id !== t.dataset.id; });
         projStore(o); render();
+        toast('اتحذف من القائمة');
       }
       return;
     }
-    if (a === 'exportJson') { exportJson(); return; }
-    if (a === 'shareApp') { shareApp(); return; }
+    if (a === 'exportJson') { exportJson(); toast('بننزّل ملف المشروع JSON…'); return; }
+    if (a === 'shareApp') { shareApp(); toast('فتحنا المشاركة'); return; }
   });
   document.addEventListener('change', function (e) {
     var t = e.target;
@@ -2640,12 +2676,12 @@ tr.sub td{color:var(--muted); font-size:12.5px}
     if (t.dataset.go) { state.view = t.dataset.go; save(); render(); return; }
     if (t.dataset.act === 'print') { window.print(); return; }
     if (t.dataset.act === 'resetPrices') {
-      state.prices = Object.assign({}, H.PRICES); save(); render(); return;
+      state.prices = Object.assign({}, H.PRICES); save(); render(); toast('رجّعنا الأسعار الافتراضية'); return;
     }
     if (t.dataset.act === 'resetAll') {
       if (confirm('هتمسح كل البيانات والأسعار وت رجع للافتراضي. متأكد؟')) {
         localStorage.removeItem(LSKEY); state.inp = Object.assign({}, DEF_INP);
-        state.prices = Object.assign({}, H.PRICES); render();
+        state.prices = Object.assign({}, H.PRICES); render(); toast('امسحنا كل البيانات');
       }
       return;
     }
@@ -2696,6 +2732,17 @@ tr.sub td{color:var(--muted); font-size:12.5px}
   var hashView = (location.hash || '').replace('#', '');
   if (hashView && views[hashView]) state.view = hashView;
   if (state.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  document.querySelectorAll('#nav button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var target = b.dataset.v || 'home';
+      if (!views[target]) target = 'home';
+      state.view = target; save(); render();
+    });
+  });
+  window.addEventListener('hashchange', function () {
+    var h = (location.hash || '').replace('#', '');
+    if (views[h] && h !== state.view) { state.view = h; save(); render(); }
+  });
   el('themeBtn').addEventListener('click', function () {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     if (dark) { document.documentElement.removeAttribute('data-theme'); state.theme = 'light'; }
