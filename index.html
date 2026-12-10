@@ -2383,11 +2383,11 @@ tr.sub td{color:var(--muted); font-size:12.5px}
       return row(x.cur, x.g, fmt(x.total), fmt(x.perM2), d === 0 ? '—' : (d > 0 ? 'أغلى بـ ' : 'أرخص بـ ') + fmt(Math.abs(d)));
     }).join('');
     var sHtml = srows.map(function (x) {
-      return row(x.cur, x.s, fmt(x.total), fmt(x.perM2), fmt(x.conc, 1) + ' م³ / ' + fmt(x.steel, 1) + ' ط');
+      return '<tr' + (x.cur ? ' class="total"' : '') + '><td>' + esc(x.s) + (x.cur ? ' ★' : '') + '</td><td class="num">' + fmt(x.total) + '</td><td class="num">' + fmt(x.perM2) + '</td><td class="num">' + fmt(x.conc, 1) + '</td><td class="num">' + fmt(x.steel, 1) + '</td></tr>';
     }).join('');
     return '<div class="card"><h2>مقارنة درجات التشطيب</h2><p class="hint">نفس المشروع (' + fmt(state.inp.floorArea) + ' م² × ' + state.inp.floors + ' دور) — الفرق عن الدرجة الحالية «' + esc(state.inp.grade) + '».</p>' +
       '<div class="tablewrap"><table><thead><tr><th>السيناريو</th><th class="num">التكلفة (ج)</th><th class="num">ج/م²</th><th class="num">الفرق</th></tr></thead><tbody>' + gHtml + '</tbody></table></div></div>' +
-      '<div class="card"><h2>مقارنة أنظمة الأسقف على المشروع</h2><div class="tablewrap"><table><thead><tr><th>نظام السقف</th><th class="num">التكلفة (ج)</th><th class="num">ج/م²</th><th class="num">خرسانة / حديد</th></tr></thead><tbody>' + sHtml + '</tbody></table></div>' +
+      '<div class="card"><h2>مقارنة أنظمة الأسقف على المشروع</h2><div class="scrollhint">اسحب الجدول أفقيًا ←</div><div class="tablewrap"><table class="wide"><thead><tr><th>نظام السقف</th><th class="num">التكلفة (ج)</th><th class="num">ج/م²</th><th class="num">خرسانة م³</th><th class="num">حديد طن</th></tr></thead><tbody>' + sHtml + '</tbody></table></div>' +
       '<div class="note">المقارنة بتعيد حساب المشروع كله بكل سيناريو (نفس المساحات والأسعار). ★ = الاختيار الحالي. تقدر تغيّره من شاشة التكلفة.</div></div>';
   }
 
@@ -2705,4 +2705,4 @@ tr.sub td{color:var(--muted); font-size:12.5px}
 
 </script>
 </body>
-  </html>
+                         </html>
